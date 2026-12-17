@@ -973,7 +973,10 @@ class Manager:
                     return
                 Code.eboard.set_working()
                 if Code.eboard.driver:
-                    self.main_window.deactivate_eboard(50)
+                    if Code.eboard.is_dialog_hidden():
+                        Code.eboard.show_dialog()
+                    else:
+                        self.main_window.deactivate_eboard(50)
 
                 else:
                     if Code.eboard.activate(self.board.dispatch_eboard):

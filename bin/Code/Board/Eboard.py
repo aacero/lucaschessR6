@@ -3,6 +3,7 @@ import os
 import time
 
 import Code
+from Code.Board.NativeEboard import NATIVE_BOARD_CHESSNUT, NATIVE_BOARD_EVO, NATIVE_BOARD_NAMES
 from Code.QT import Iconos, QTMessages
 from Code.Z import Util
 
@@ -14,6 +15,7 @@ class Eboard:
     def __init__(self):
         self.name = Code.configuration.x_digital_board
         self.driver = None
+        self._native_driver = None
         self.setup = False
         self.fen_eboard = None
         self.dispatch = None
@@ -125,8 +127,21 @@ class Eboard:
         # assert prln("activate")
         self.fen_eboard = None
         self.driver = driver = None
+        self._native_driver = None
         self.side_takeback = None
         self.dispatch = dispatch
+
+        if self.name in NATIVE_BOARD_NAMES:
+            from Code.Board.NativeEboard.driver import NativeChessnutDriver
+
+            native = NativeChessnutDriver(self.name)
+            native.placement_changed.connect(self._on_native_placement)
+            if native.activate(self.envia, raw_dispatch=dispatch):
+                self._native_driver = native
+                self.driver = native
+                Code.configuration.x_digital_board_version = 1
+                return True
+            return False
 
         path_eboards = Util.opj(Code.folder_os, "DigitalBoards")
 
@@ -306,6 +321,12 @@ class Eboard:
 
     def deactivate(self):
         # assert prln("deactivate", self.driver)
+        if self._native_driver is not None:
+            self._native_driver.deactivate()
+            self._native_driver = None
+            self.driver = None
+            self.setup = False
+            return True
         if self.driver:
             self.driver._DGTDLL_HideDialog(ctypes.c_int(1))
             self.setup = False
@@ -324,18 +345,38 @@ class Eboard:
             return True
         return False
 
+    def is_dialog_hidden(self) -> bool:
+        if self._native_driver is not None:
+            return not self._native_driver.is_dialog_visible()
+        return False
+
     def show_dialog(self):
         # assert prln("showdialog")
+        if self._native_driver is not None:
+            self._native_driver.show_dialog()
+            return
         if self.driver:
             self.driver._DGTDLL_ShowDialog(ctypes.c_int(1))
 
     def write_debug(self, activar):
         # assert prln("writeDebug")
+        if self._native_driver is not None:
+            self._native_driver.set_debug(bool(activar))
+            return
         if self.driver:
             self.driver._DGTDLL_WriteDebug(activar)
 
+    def _on_native_placement(self, placement: str):
+        self.fen_eboard = placement
+
     def write_position(self, cposicion):
         # assert prln("write_position", cposicion, self.fen_eboard)
+        if self._native_driver is not None and cposicion != self.fen_eboard:
+            self._native_driver.write_position(cposicion)
+            self.fen_eboard = cposicion
+            self.envia("stableBoard", cposicion)
+            self.allowHumanTB = False
+            return
         if self.driver and cposicion != self.fen_eboard:
             # log( "Enviado a la DGT" + cposicion )
             self.driver._DGTDLL_WritePosition(cposicion.encode())
@@ -406,6 +447,8 @@ class Eboard:
             "Chessnut": Iconos.Chessnut,
             "Chessnut Evo": Iconos.Chessnut,
             "Chessnut Move": Iconos.Chessnut,
+            NATIVE_BOARD_CHESSNUT: Iconos.Chessnut,
+            NATIVE_BOARD_EVO: Iconos.Chessnut,
             "HOS Sensory": Iconos.HOS,
             "Cynus": Iconos.Manya,
             "iChessOne": Iconos.IChessOne,
@@ -427,7 +470,9 @@ class Eboard:
             (_("None"), ""),
             (_("Certabo"), "Certabo"),
             (_("Chessnut"), "Chessnut"),
+            (_("Chessnut (Native USB/BLE)"), NATIVE_BOARD_CHESSNUT),
             (_("Chessnut Evo"), "Chessnut Evo"),
+            (_("Chessnut Evo (Native)"), NATIVE_BOARD_EVO),
             (_("Chessnut Move"), "Chessnut Move"),
             (_("DGT (Alternative)"), "DGT-gon"),
             (_("DGT Pegasus"), "Pegasus"),

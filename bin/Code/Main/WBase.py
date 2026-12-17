@@ -465,7 +465,10 @@ class WBase(QtWidgets.QWidget):
                 li_acciones.insert(pos, TB_EBOARD)
             else:
                 li_acciones.append(TB_EBOARD)
-            title = _("Disable") if Code.eboard.driver else _("Enable")
+            if Code.eboard.driver:
+                title = _("E-board") if Code.eboard.is_dialog_hidden() else _("Disable")
+            else:
+                title = _("Enable")
             self.dic_toolbar[TB_EBOARD].setIconText(title)
         last = len(li_acciones) - 1
         for n, k in enumerate(li_acciones):
@@ -509,7 +512,10 @@ class WBase(QtWidgets.QWidget):
 
     def set_title_toolbar_eboard(self):
         if Code.eboard:
-            title = _("Disable") if Code.eboard.driver else _("Enable")
+            if Code.eboard.driver:
+                title = _("E-board") if Code.eboard.is_dialog_hidden() else _("Disable")
+            else:
+                title = _("Enable")
             self.set_title_toolbar(TB_EBOARD, title)
 
     def set_activate_tutor(self, activate):
