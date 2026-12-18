@@ -574,7 +574,7 @@ class MainWindow(LCDialog.LCDialog):
                 Code.eboard.deactivate()
                 self.set_title_toolbar_eboard()
                 del Code.eboard
-                Code.eboard = Eboard.Eboard()
+                Code.eboard = Eboard.create_eboard()
 
             if ms > 0:
                 QtCore.QTimer.singleShot(ms, deactive)

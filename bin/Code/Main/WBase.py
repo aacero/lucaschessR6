@@ -466,7 +466,8 @@ class WBase(QtWidgets.QWidget):
             else:
                 li_acciones.append(TB_EBOARD)
             if Code.eboard.driver:
-                title = _("E-board") if Code.eboard.is_dialog_hidden() else _("Disable")
+                is_hidden = getattr(Code.eboard, "is_dialog_hidden", lambda: False)()
+                title = _("E-board") if is_hidden else _("Disable")
             else:
                 title = _("Enable")
             self.dic_toolbar[TB_EBOARD].setIconText(title)
@@ -513,7 +514,8 @@ class WBase(QtWidgets.QWidget):
     def set_title_toolbar_eboard(self):
         if Code.eboard:
             if Code.eboard.driver:
-                title = _("E-board") if Code.eboard.is_dialog_hidden() else _("Disable")
+                is_hidden = getattr(Code.eboard, "is_dialog_hidden", lambda: False)()
+                title = _("E-board") if is_hidden else _("Disable")
             else:
                 title = _("Enable")
             self.set_title_toolbar(TB_EBOARD, title)

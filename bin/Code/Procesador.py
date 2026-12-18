@@ -130,7 +130,7 @@ class Procesador:
         OpeningsStd.ap.reset()
 
         if Code.configuration.x_digital_board:
-            Code.eboard = Eboard.Eboard()
+            Code.eboard = Eboard.create_eboard()
 
         if len(sys.argv) == 1:  # si no no funcionan los kibitzers en linux
             self.configuration.clean_tmp_folder()

@@ -454,5 +454,86 @@ class TestEvoWebSocketDriverIntegration(unittest.TestCase):
             server.close()
 
 
+class TestNativeEboardApiParity(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls._app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+
+    def test_factory_and_public_api_parity_with_eboard(self):
+        import builtins
+        from types import SimpleNamespace
+        import Code
+        from Code.Board import Eboard
+        from Code.Board.NativeEboard import NATIVE_BOARD_CHESSNUT, NATIVE_BOARD_EVO
+        from Code.Board.NativeEboard.eboard import NativeEboard
+
+        prev_tr = getattr(builtins, "_", None)
+        builtins._ = lambda s: s
+        prev_cfg = getattr(Code, "configuration", None)
+        prev_mw = getattr(Code, "main_window", None)
+        try:
+            Code.main_window = None
+            Code.configuration = SimpleNamespace(
+                x_digital_board="Chessnut",
+                x_digital_board_version=0,
+                read_variables=lambda _k: {},
+                write_variables=lambda _k, _v: None,
+            )
+
+            # Standard boards still get the untouched Eboard class
+            std = Eboard.create_eboard()
+            self.assertIsInstance(std, Eboard.Eboard)
+            self.assertNotIsInstance(std, NativeEboard)
+
+            # Opt-in native boards get standalone NativeEboard
+            for native_name in (NATIVE_BOARD_EVO, NATIVE_BOARD_CHESSNUT):
+                Code.configuration.x_digital_board = native_name
+                nat = Eboard.create_eboard()
+                self.assertIsInstance(nat, NativeEboard)
+
+                for attr in (
+                    "name",
+                    "driver",
+                    "setup",
+                    "fen_eboard",
+                    "dispatch",
+                    "allowHumanTB",
+                    "working_time",
+                    "side_takeback",
+                ):
+                    self.assertTrue(hasattr(nat, attr), f"Missing attribute: {attr}")
+
+                for method in (
+                    "is_working",
+                    "set_working",
+                    "envia",
+                    "set_position",
+                    "activate",
+                    "deactivate",
+                    "show_dialog",
+                    "write_debug",
+                    "write_position",
+                    "writeClocks",
+                    "icon_eboard",
+                    "combo",
+                ):
+                    self.assertTrue(callable(getattr(nat, method, None)), f"Missing method: {method}")
+
+                events = []
+                self.assertTrue(nat.activate(lambda q, d: events.append((q, d)) or 1))
+                self.assertIsNotNone(nat.driver)
+                nat.write_position(START_FEN)
+                self.assertEqual(nat.fen_eboard, START_FEN)
+                self.assertTrue(nat.deactivate())
+                self.assertIsNone(nat.driver)
+        finally:
+            Code.configuration = prev_cfg
+            Code.main_window = prev_mw
+            if prev_tr is None:
+                delattr(builtins, "_")
+            else:
+                builtins._ = prev_tr
+
+
 if __name__ == "__main__":
     unittest.main()
